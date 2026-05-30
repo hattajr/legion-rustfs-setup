@@ -4,6 +4,9 @@
 # RustFS runtime state
 state/
 
+# Pi agent
+.pi/
+
 # Editor / OS noise
 .DS_Store
 *.swp
