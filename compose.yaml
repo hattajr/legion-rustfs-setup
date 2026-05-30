@@ -1,0 +1,53 @@
+services:
+  rustfs-perms:
+    image: alpine:3.22
+    container_name: rustfs-perms
+    user: root
+    volumes:
+      - /srv/rustfs/data:/data
+      - /srv/rustfs/logs:/logs
+    command: >
+      sh -c '
+        mkdir -p /data /logs &&
+        chown -R 10001:10001 /data /logs &&
+        chmod 0755 /data /logs &&
+        echo "RustFS host paths prepared for UID 10001"
+      '
+    restart: "no"
+
+  rustfs:
+    image: rustfs/rustfs:latest
+    container_name: rustfs
+    depends_on:
+      rustfs-perms:
+        condition: service_completed_successfully
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "${RUSTFS_API_PORT:-9000}:9000"
+      - "${RUSTFS_CONSOLE_PORT:-9001}:9001"
+    environment:
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+      RUSTFS_CONSOLE_ADDRESS: 0.0.0.0:9001
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:?set in .env}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:?set in .env}
+      # Optional for reverse proxies / custom domains:
+      # RUSTFS_SERVER_DOMAINS: ${RUSTFS_SERVER_DOMAINS:-}
+    volumes:
+      - /srv/rustfs/data:/data
+      - /srv/rustfs/logs:/app/logs
+    command: ["/data"]
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "sh",
+          "-c",
+          "curl -f http://127.0.0.1:9000/health && curl -f http://127.0.0.1:9001/rustfs/console/health"
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s

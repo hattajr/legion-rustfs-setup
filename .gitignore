@@ -1,0 +1,10 @@
+# Local secrets
+.env
+
+# RustFS runtime state
+state/
+
+# Editor / OS noise
+.DS_Store
+*.swp
+*.swo
